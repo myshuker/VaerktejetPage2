@@ -517,6 +517,32 @@ body {
   background: var(--red-bg);
 }
 
+/* Several versions of a tool, e.g. 154573-A and 154573-B: one per line,
+   in three columns (number, SW Valid, Process Valid) */
+.versions {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 6px;
+  margin-top: 4px;
+}
+
+.version {
+  display: contents;
+}
+
+.version__nr {
+  font-weight: 700;
+  text-align: left;
+}
+
+.version .status-pill {
+  padding: 2px 10px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
 .result-note {
   margin-top: 14px;
   padding: 10px 14px;
@@ -612,5 +638,10 @@ body {
 
   .result-card__img {
     max-height: 200px;
+  }
+
+  .version .status-pill {
+    padding: 2px 7px;
+    font-size: 0.78rem;
   }
 }

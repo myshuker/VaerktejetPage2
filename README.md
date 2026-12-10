@@ -19,8 +19,8 @@ En enkel webside, der tjekker status for et værktøj: om det er **SW Valid** og
 | Resultat | Kilde |
 |---|---|
 | **Equipment name** | Kolonnen **Description** i `ASSET_DATA` i `asset-data.js` (fra værktøj.xlsx). Dækker nummeret flere rækker, vises navnet uden "(...)" og uden gentagelser, fx `Pulling machine - Nedtrækningsmaskine`. Hvis nummeret ikke findes dér: navnet fra `SW_TOOL_DATA` |
-| **Status** (Active/Obsolete) | `SW_TOOL_DATA` i `data.js` (fra D00174522-Rev105.xlsx) |
-| `Active` → "Værktøjet er SW valid" (grøn) | |
+| **SW Valid / Not SW Valid** | `SW_TOOL_DATA` i `data.js` (fra D00174522-Rev105.xlsx) |
+| `Active` → "SW Valid" (grøn) | |
 | `Obsolete` → "Not SW Valid" (rød) | |
 | **Quality Risk Group**, **Status (værktøj)** og **Location** | `ASSET_DATA` i `asset-data.js` (fra værktøj.xlsx) |
 | **Process Valid / Not process Valid** | `PROCESS_TOOL_DATA` i `data.js` (fra D00018073-Rev075.xlsx) |
@@ -36,6 +36,8 @@ Navnesøgningen bruger kolonnen **Description** i værktøj.xlsx. Alle indtasted
 Hvis et Asset-nummer ikke findes i SW-data, bruger siden værktøjets Alias og EQ-nummer fra værktøj.xlsx i stedet. Når et EQ-nummer dækker flere assets, vises alle de forskellige værdier, fx "Installed, Retired".
 
 Findes nummeret stadig ikke, søger siden med nummeret før den første "-", fx `154426-1,30-∞_ID5247` → `154426`. Det gælder SW-status, Process Valid og billedet.
+
+**Flere versioner:** Søger du på et nummer uden endelse, fx `154573`, og findes der flere versioner i D00174522 (`154573-A`, `154573-B`), vises hver version på sin egen linje med **SW Valid / Not SW Valid** og **Process Valid / Not process Valid**. Det samme gælder et EQ-nummer, der dækker flere versioner. En version er Process Valid, når dens Legacy- eller D-nummer står i D00018073, eller når det søgte nummer selv står dér.
 
 Søgningen skelner ikke mellem store og små bogstaver.
 
@@ -85,4 +87,4 @@ Hvis filnavnet er forskelligt fra Equipment name, skal du tilføje en linje i `N
    For værktøj.xlsx: Erstat rækkerne i `ASSET_DATA` i `asset-data.js`. Hver række er `[Category, Alias, Asset, Description, Status, Quality Risk Group, Location]`.
    For Reservedele.xlsx: Erstat rækkerne i `PARTS_DATA` i `reservedele-data.js`. Hver række er `[Part, Description, Bin, Store Quantity]`.
 2. Opdater filnavnene (Rev) i footeren i `index.html` (og `reservedele.html`).
-3. **Hæv versionsnummeret** `?v=45` i `index.html` og `reservedele.html` (fx til `?v=46`). Ellers kan browsere blive ved med at vise de gamle filer fra deres cache.
+3. **Hæv versionsnummeret** `?v=46` i `index.html` og `reservedele.html` (fx til `?v=47`). Ellers kan browsere blive ved med at vise de gamle filer fra deres cache.

@@ -46,13 +46,26 @@
 
   // ---------- Data lookup ----------
 
-  // Searches Tool ID (EQ-Number), (D-number) and (Legacy number)
-  function findTool(q) {
-    return SW_TOOL_DATA.find(function (row) {
+  // The number before the first "-": "154426-1,30-∞_ID5247" -> "154426"
+  function baseNumber(id) {
+    const i = id.indexOf("-");
+    return i > 0 ? id.slice(0, i).trim() : "";
+  }
+
+  // All SW rows (D00174522) for a number: rows whose EQ-Number, D-number or
+  // Legacy number is the number, otherwise all versions of it
+  // ("154573" finds 154573-A and 154573-B)
+  function findTools(q) {
+    const exact = SW_TOOL_DATA.filter(function (row) {
       return normalize(row.eq) === q ||
         normalize(row.dnum) === q ||
         normalize(row.legacy) === q;
-    }) || null;
+    });
+    if (exact.length) return exact;
+    return SW_TOOL_DATA.filter(function (row) {
+      return baseNumber(normalize(row.legacy)) === q ||
+        baseNumber(normalize(row.dnum)) === q;
+    });
   }
 
   function isProcessValid(q) {
@@ -61,10 +74,15 @@
     });
   }
 
-  // The number before the first "-": "154426-1,30-∞_ID5247" -> "154426"
-  function baseNumber(id) {
-    const i = id.indexOf("-");
-    return i > 0 ? id.slice(0, i).trim() : "";
+  // A version is Process Valid when its Legacy or D-number is in D00018073
+  function isToolProcessValid(tool) {
+    return [tool.legacy, tool.dnum].some(function (id) {
+      return id && isProcessValid(normalize(id));
+    });
+  }
+
+  function isSwValid(tool) {
+    return normalize(tool.status) === "active";
   }
 
   // Rows from værktøj.xlsx matching Alias, then Asset, then Category (EQ),
@@ -322,21 +340,48 @@
     return escapeHtml(list.join(", ") || "—");
   }
 
+  function pill(text, good) {
+    return '<span class="status-pill ' +
+      (good ? "status-pill--green" : "status-pill--red") + '">' + text + "</span>";
+  }
+
   // Equipment name is the Description from værktøj.xlsx, or the SW name
   // if the number is not in værktøj.xlsx
-  function renderResult(tool, assets) {
-    const status = normalize(tool.status);
-    const good = status === "active";
-    const message = good ? "Værktøjet er SW valid"
-      : status === "obsolete" ? "Not SW Valid" : "";
+  function equipmentName(tools, assets) {
+    if (assets.length) return assetName(assets);
+    const list = [];
+    tools.forEach(function (t) {
+      if (t.name && list.indexOf(t.name) === -1) list.push(t.name);
+    });
+    return escapeHtml(list.join(", ") || "—");
+  }
 
+  // One version: SW Valid or Not SW Valid
+  function renderResult(tool, assets) {
+    const good = isSwValid(tool);
     return '<div class="result-card">' +
-      row("Equipment name", assets.length ? assetName(assets)
-        : escapeHtml(tool.name || "—")) +
-      row("Status", '<span class="status-pill ' +
-        (good ? "status-pill--green" : "status-pill--red") + '">' +
-        escapeHtml(tool.status || "—") + "</span>") +
-      (message ? note(message, good) : "") +
+      row("Equipment name", equipmentName([tool], assets)) +
+      note(good ? "SW Valid" : "Not SW Valid", good) +
+      "</div>";
+  }
+
+  // Several versions (e.g. 154573-A and 154573-B): each with its own
+  // SW Valid and Process Valid. allProcessValid: the searched number itself
+  // (e.g. an EQ-number) is in D00018073, so every version is Process Valid.
+  function renderVersions(tools, assets, allProcessValid) {
+    const lines = [];
+    tools.forEach(function (t) {
+      const sw = isSwValid(t), process = allProcessValid || isToolProcessValid(t);
+      const line = '<div class="version">' +
+        '<span class="version__nr">' + escapeHtml(t.legacy || t.dnum || t.eq) + "</span>" +
+        pill(sw ? "SW Valid" : "Not SW Valid", sw) +
+        pill(process ? "Process Valid" : "Not process Valid", process) +
+        "</div>";
+      if (lines.indexOf(line) === -1) lines.push(line); // skip repeated rows
+    });
+    return '<div class="result-card">' +
+      row("Equipment name", equipmentName(tools, assets)) +
+      row("Versioner", '<div class="versions">' + lines.join("") + "</div>") +
       "</div>";
   }
 
@@ -370,29 +415,37 @@
     // If the input is not in the SW data (e.g. an Asset number), look up
     // the tool's Alias and EQ-number from værktøj.xlsx instead
     const assets = findAssets(q);
-    let tool = findTool(q);
+    let tools = findTools(q);
     const ids = [q];
-    if (!tool && assets.length) {
+    function findFromIds() {
+      ids.some(function (id) { return id && (tools = findTools(id)).length; });
+    }
+    if (!tools.length && assets.length) {
       if (assets.length === 1) ids.push(normalize(assets[0][A_ALIAS]));
       ids.push(normalize(assets[0][A_CATEGORY]));
-      ids.some(function (id) { return id && (tool = findTool(id)); });
+      findFromIds();
     }
     // Still not found: try the number before the first "-" of each id
-    if (!tool) {
+    if (!tools.length) {
       ids.slice().forEach(function (id) {
         const base = baseNumber(id);
         if (base && ids.indexOf(base) === -1) ids.push(base);
       });
-      ids.some(function (id) { return id && (tool = findTool(id)); });
+      findFromIds();
     }
-    const processValid = ids.some(function (id) { return id && isProcessValid(id); });
+    const tool = tools[0] || null;
+    const idProcessValid = ids.some(function (id) { return id && isProcessValid(id); });
 
-    resultBox.innerHTML =
-      renderImageBox() +
-      (tool ? renderResult(tool, assets)
+    let html = renderImageBox();
+    if (tools.length > 1) {
+      html += renderVersions(tools, assets, idProcessValid); // Process Valid per version
+    } else {
+      const processValid = idProcessValid || (tool && isToolProcessValid(tool));
+      html += (tool ? renderResult(tool, assets)
         : assets.length ? renderNotOnSwList(assets) : renderError()) +
-      note(processValid ? "Process Valid" : "Not process Valid", processValid) +
-      (assets.length ? renderAssetInfo(assets) : "");
+        note(processValid ? "Process Valid" : "Not process Valid", processValid);
+    }
+    resultBox.innerHTML = html + (assets.length ? renderAssetInfo(assets) : "");
 
     // Look for a picture whether or not the tool was found in the data:
     // by number, then by the Asset numbers, then by the SW name, then by the Description
@@ -411,7 +464,7 @@
   // anything else shows name suggestions
   function isKnownNumber(text) {
     const q = normalize(text);
-    return !!q && (!!findTool(q) || findAssets(q).length > 0);
+    return !!q && (findTools(q).length > 0 || findAssets(q).length > 0);
   }
 
   input.addEventListener("input", function () {

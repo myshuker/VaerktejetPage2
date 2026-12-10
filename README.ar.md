@@ -19,8 +19,8 @@
 | النتيجة | المصدر |
 |---|---|
 | **Equipment name** | عمود **Description** في `ASSET_DATA` في `asset-data.js` (من værktøj.xlsx). إذا كان الرقم يشمل عدة صفوف، يظهر الاسم بدون "(...)" وبدون تكرار، مثل `Pulling machine - Nedtrækningsmaskine`. إذا لم يوجد الرقم هناك: الاسم من `SW_TOOL_DATA` |
-| **Status** (Active/Obsolete) | `SW_TOOL_DATA` في `data.js` (من D00174522-Rev105.xlsx) |
-| `Active` ← "Værktøjet er SW valid" (أخضر) | |
+| **SW Valid / Not SW Valid** | `SW_TOOL_DATA` في `data.js` (من D00174522-Rev105.xlsx) |
+| `Active` ← "SW Valid" (أخضر) | |
 | `Obsolete` ← "Not SW Valid" (أحمر) | |
 | **Quality Risk Group** و **Status (værktøj)** و **Location** | `ASSET_DATA` في `asset-data.js` (من værktøj.xlsx) |
 | **Process Valid / Not process Valid** | `PROCESS_TOOL_DATA` في `data.js` (من D00018073-Rev075.xlsx) |
@@ -36,6 +36,8 @@
 إذا لم يكن رقم Asset موجوداً في بيانات SW، يستخدم البرنامج رقم Alias ورقم EQ الخاصين بالأداة من værktøj.xlsx. وإذا كان رقم EQ يشمل عدة Assets، تظهر كل القيم المختلفة، مثل "Installed, Retired".
 
 وإذا لم يوجد الرقم بعد ذلك، يبحث البرنامج بالرقم الذي قبل أول "-"، مثل `154426-1,30-∞_ID5247` ← `154426`. هذا يشمل حالة SW و Process Valid والصورة.
+
+**عدة إصدارات:** إذا بحثت برقم بدون نهاية، مثل `154573`، ووُجدت له عدة إصدارات في D00174522 (`154573-A` و `154573-B`)، يظهر كل إصدار في سطر خاص مع **SW Valid / Not SW Valid** و **Process Valid / Not process Valid**. والأمر نفسه لرقم EQ يشمل عدة إصدارات. يكون الإصدار Process Valid إذا كان رقم Legacy أو D-number الخاص به موجوداً في D00018073، أو إذا كان الرقم الذي بحثت عنه نفسه موجوداً هناك.
 
 البحث لا يفرّق بين الحروف الكبيرة والصغيرة.
 
@@ -85,4 +87,4 @@ images/tools/     صور الأدوات
    لملف værktøj.xlsx: استبدل صفوف `ASSET_DATA` في `asset-data.js`. كل صف بهذا الترتيب: `[Category, Alias, Asset, Description, Status, Quality Risk Group, Location]`.
    لملف Reservedele.xlsx: استبدل صفوف `PARTS_DATA` في `reservedele-data.js`. كل صف بهذا الترتيب: `[Part, Description, Bin, Store Quantity]`.
 2. حدّث أسماء الملفات (Rev) في الـ footer داخل `index.html` (و `reservedele.html`).
-3. **كبّر رقم الإصدار** `?v=45` في `index.html` و `reservedele.html` (مثلاً إلى `?v=46`). بدون ذلك قد تبقى المتصفحات تعرض الملفات القديمة المحفوظة في الكاش.
+3. **كبّر رقم الإصدار** `?v=46` في `index.html` و `reservedele.html` (مثلاً إلى `?v=47`). بدون ذلك قد تبقى المتصفحات تعرض الملفات القديمة المحفوظة في الكاش.
